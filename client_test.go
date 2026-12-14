@@ -65,6 +65,48 @@ func TestRegisterWebhook(t *testing.T) {
 	}
 }
 
+func TestUpdateWebhookSendsVerificationToken(t *testing.T) {
+	var gotMethod, gotPath string
+	var gotBody map[string]any
+	c, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &gotBody)
+		_, _ = io.WriteString(w, `{"id":"wh_1","message":"Webhook updated successfully"}`)
+	})
+
+	_, err := c.UpdateWebhook(context.Background(), "wh_1", UpdateWebhookRequest{
+		TargetURL:         "https://example.com/new",
+		VerificationToken: "tok",
+	})
+	if err != nil {
+		t.Fatalf("UpdateWebhook: %v", err)
+	}
+	if gotMethod != "PUT" || gotPath != "/v1/webhooks/wh_1" {
+		t.Errorf("request line = %s %s, want PUT /v1/webhooks/wh_1", gotMethod, gotPath)
+	}
+	if gotBody["targetURL"] != "https://example.com/new" || gotBody["verificationToken"] != "tok" {
+		t.Errorf("body = %v", gotBody)
+	}
+}
+
+func TestUpdateWebhookOmitsEmptyVerificationToken(t *testing.T) {
+	var gotBody map[string]any
+	c, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &gotBody)
+		_, _ = io.WriteString(w, `{"id":"wh_1","message":"Webhook updated successfully"}`)
+	})
+
+	if _, err := c.UpdateWebhook(context.Background(), "wh_1", UpdateWebhookRequest{Status: StatusDisabled}); err != nil {
+		t.Fatalf("UpdateWebhook: %v", err)
+	}
+	if _, ok := gotBody["verificationToken"]; ok {
+		t.Errorf("verificationToken sent when empty: %v", gotBody)
+	}
+}
+
 func TestListWebhooks(t *testing.T) {
 	c, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `[{"id":"wh_1","service":"signals","metricName":"vss.speed"}]`)
