@@ -59,10 +59,17 @@ type RegisterWebhookResponse struct {
 type UpdateWebhookRequest struct {
 	Condition      string `json:"condition,omitempty"`
 	CoolDownPeriod int    `json:"coolDownPeriod,omitempty"`
-	TargetURL      string `json:"targetURL,omitempty"`
-	Status         string `json:"status,omitempty"`
-	DisplayName    string `json:"displayName,omitempty"`
-	Description    string `json:"description,omitempty"`
+	// TargetURL changes the callback endpoint. Changing it requires
+	// VerificationToken: the API verifies the new URL the same way as at
+	// registration before saving the change.
+	TargetURL   string `json:"targetURL,omitempty"`
+	Status      string `json:"status,omitempty"`
+	DisplayName string `json:"displayName,omitempty"`
+	Description string `json:"description,omitempty"`
+	// VerificationToken is the token the new TargetURL must return as the
+	// body of a 200 response to the verification request. Required when
+	// TargetURL changes; ignored otherwise.
+	VerificationToken string `json:"verificationToken,omitempty"`
 }
 
 // UpdateWebhookResponse is returned by UpdateWebhook.

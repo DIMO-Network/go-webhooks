@@ -41,6 +41,18 @@ log.Printf("created webhook %s", res.ID)
 Before registration will succeed, `TargetURL` must respond `200 OK` with the
 verification token as the body. Use the `receiver` package for that.
 
+### Change the target URL
+
+Changing `TargetURL` on update goes through the same verification, so pass the
+token the new endpoint will return:
+
+```go
+_, err := c.UpdateWebhook(ctx, webhookID, webhooks.UpdateWebhookRequest{
+    TargetURL:         "https://example.com/new-webhook",
+    VerificationToken: "my-verification-token",
+})
+```
+
 ### Receive callbacks
 
 ```go
